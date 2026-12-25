@@ -22,7 +22,15 @@ env:
 
 jobs:
   simulator:
-    runs-on: macos-15
+    name: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-15, target: aarch64-sim, triple: aarch64-apple-ios-sim, ios: iOS-18 }
+          - { os: macos-26, target: aarch64-sim, triple: aarch64-apple-ios-sim, ios: iOS-26 }
+          - { os: macos-15-intel, target: x86_64, triple: x86_64-apple-ios, ios: iOS-18 }
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5
@@ -31,7 +39,7 @@ jobs:
         with:
           rustflags: ''
           rust-src-dir: src-tauri
-          target: aarch64-apple-ios-sim
+          target: ${{ matrix.triple }}
           matcher: false
           cache: false
 
@@ -51,12 +59,13 @@ jobs:
       - name: Generate the Xcode project
         run: |
           mkdir -p "$OUT"
-          (cd src-tauri && rustup target add aarch64-apple-ios-sim)
+          (cd src-tauri && rustup target add ${{ matrix.triple }})
           xcodebuild -version
           npx tauri ios init --ci 2>&1 | tee "$OUT/init.log"
           mkdir -p .cargo
           sysroot="-isysroot $(xcrun --sdk macosx --show-sdk-path)"
-          printf '[env]\nCFLAGS_aarch64_apple_darwin = "%s"\nCXXFLAGS_aarch64_apple_darwin = "%s"\n' "$sysroot" "$sysroot" | tee .cargo/config.toml
+          host="$(uname -m | sed 's/arm64/aarch64/')_apple_darwin"
+          printf '[env]\nCFLAGS_%s = "%s"\nCXXFLAGS_%s = "%s"\n' "$host" "$sysroot" "$host" "$sysroot" | tee .cargo/config.toml
 
       # wgpu 31.0.1 crashes in the simulator; fixed after that release: https://github.com/gfx-rs/wgpu/blob/trunk/wgpu-hal/src/metal/adapter.rs
       - name: Apply the simulator fix of wgpu
@@ -66,16 +75,17 @@ jobs:
           perl -0pi -e 's/(let indirect_command_buffers_rendering = probe_allowed\n)/$1            && !cfg!(target_abi = "sim")\n/' "$adapter"
           grep -A 1 'indirect_command_buffers_rendering = probe_allowed' "$adapter" | grep 'target_abi = "sim"'
           printf '\n[patch.crates-io]\nwgpu-hal = { path = "%s" }\n' "$RUNNER_TEMP/wgpu-hal-31.0.1" >> .cargo/config.toml
-          cd src-tauri && cargo tree --target aarch64-apple-ios-sim -i wgpu-hal --depth 0
+          cd src-tauri && cargo tree --target ${{ matrix.triple }} -i wgpu-hal --depth 0
 
       - name: Build for the simulator
-        run: npx tauri ios build --ci --debug --target aarch64-sim --verbose 2>&1 | tee "$OUT/build.log"
+        run: npx tauri ios build --ci --debug --target ${{ matrix.target }} --verbose 2>&1 | tee "$OUT/build.log"
 
       - name: Start the app
         run: |
           app="$(find src-tauri/gen/apple/build -name '*.app' -type d -prune | head -n 1)"
           echo "App: $app"
-          udid="$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | test("iOS-18")) | .value[] | select(.name | test("^iPhone [0-9]+$"))] | last | .udid')"
+          xcrun simctl list devices available | grep -E '^--|iPhone [0-9]+ \('
+          udid="$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | test("${{ matrix.ios }}")) | .value[] | select(.name | test("^iPhone [0-9]+$"))] | last | .udid')"
           xcrun simctl boot "$udid"
           xcrun simctl bootstatus "$udid" -b
           xcrun simctl install "$udid" "$app"
@@ -207,5 +217,5 @@ jobs:
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: ios-simulator
+          name: ios-simulator-${{ matrix.os }}
           path: ios-out
