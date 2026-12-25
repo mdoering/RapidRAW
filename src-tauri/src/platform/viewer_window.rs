@@ -4,16 +4,16 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, ipc::Response};
 
-#[cfg(not(target_os = "android"))]
+#[cfg(desktop)]
 use crate::app::settings::apply_saved_ui_scale;
 use crate::app::settings::load_settings;
-#[cfg(not(target_os = "android"))]
+#[cfg(desktop)]
 use crate::app::state::WindowState;
 use crate::app::state::{
     AppState, FrameContent, PreviewTarget, PreviewTask, ShownFrame, ViewerImage, ViewerSession,
     ViewerSource, ViewerState,
 };
-#[cfg(not(target_os = "android"))]
+#[cfg(desktop)]
 use crate::platform::main_window::{
     MonitorBounds, available_monitor_bounds, read_window_state, saved_window_state_is_usable,
     write_window_state,
@@ -33,9 +33,9 @@ static RESIZE_GENERATION: AtomicU64 = AtomicU64::new(0);
 static RENDER_GENERATION: AtomicU64 = AtomicU64::new(0);
 static ATTACHED: AtomicBool = AtomicBool::new(false);
 static VIDEO_EPOCH: AtomicU64 = AtomicU64::new(0);
-#[cfg(not(target_os = "android"))]
+#[cfg(desktop)]
 const VIEWER_STATE_FILE: &str = "viewer_window_state.json";
-#[cfg(not(target_os = "android"))]
+#[cfg(desktop)]
 const VIEWER_MIN_SIZE: (f64, f64) = (320.0, 240.0);
 
 #[derive(Serialize)]
@@ -380,7 +380,7 @@ fn release_viewer_display(app_handle: &AppHandle) {
 
 pub fn close_viewer(app_handle: &AppHandle) {
     let window = app_handle.get_webview_window(VIEWER_LABEL);
-    #[cfg(not(target_os = "android"))]
+    #[cfg(desktop)]
     if let Some(window) = &window {
         save_viewer_state(app_handle, window);
     }
@@ -411,7 +411,7 @@ pub fn close_viewer_later(app_handle: &AppHandle) {
     std::thread::spawn(move || close_viewer(&app_handle));
 }
 
-#[cfg(not(target_os = "android"))]
+#[cfg(desktop)]
 fn save_viewer_state(app_handle: &AppHandle, window: &tauri::WebviewWindow) {
     if window.is_minimized().unwrap_or(false) {
         return;
@@ -432,7 +432,7 @@ fn save_viewer_state(app_handle: &AppHandle, window: &tauri::WebviewWindow) {
     }
 }
 
-#[cfg(not(target_os = "android"))]
+#[cfg(desktop)]
 fn place_viewer(app_handle: &AppHandle, window: &tauri::WebviewWindow) -> Option<WindowState> {
     let monitors = available_monitor_bounds(window);
     let scale = window.scale_factor().unwrap_or(1.0);
@@ -478,7 +478,7 @@ fn place_viewer(app_handle: &AppHandle, window: &tauri::WebviewWindow) -> Option
     None
 }
 
-#[cfg(not(target_os = "android"))]
+#[cfg(desktop)]
 fn attach_viewer_display(
     app_handle: &AppHandle,
     window: &tauri::WebviewWindow,
@@ -514,13 +514,13 @@ pub async fn open_viewer_window(title: String, app_handle: AppHandle) -> Result<
         return window.set_focus().map_err(|e| e.to_string());
     }
 
-    #[cfg(target_os = "android")]
+    #[cfg(mobile)]
     {
         let _ = title;
         Err("A second window is not supported on this platform".to_string())
     }
 
-    #[cfg(not(target_os = "android"))]
+    #[cfg(desktop)]
     {
         let window = tauri::WebviewWindowBuilder::new(
             &app_handle,

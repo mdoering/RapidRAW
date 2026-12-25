@@ -940,7 +940,7 @@ fn set_window_zoom(window: &tauri::WebviewWindow, scale: f64) {
     }
 }
 
-#[cfg(not(target_os = "android"))]
+#[cfg(desktop)]
 pub fn apply_saved_ui_scale(window: &tauri::WebviewWindow, settings: &AppSettings) {
     let scale = clamp_ui_scale(settings.ui_scale.unwrap_or(1.0));
     if scale != 1.0 {
@@ -954,7 +954,7 @@ impl AppSettings {
     }
 
     pub fn wgpu_renderer_enabled(&self) -> bool {
-        cfg!(not(target_os = "android"))
+        cfg!(desktop)
             && wgpu_renderer_available()
             && self
                 .use_wgpu_renderer
@@ -985,9 +985,9 @@ impl Default for AppSettings {
             pinned_folders: Vec::new(),
             small_thumbnail_resolution: Some(480),
             medium_thumbnail_resolution: Some(1280),
-            #[cfg(target_os = "android")]
+            #[cfg(mobile)]
             editor_preview_resolution: Some(1280),
-            #[cfg(not(target_os = "android"))]
+            #[cfg(desktop)]
             editor_preview_resolution: Some(1920),
             enable_zoom_hifi: Some(true),
             use_full_dpi_rendering: Some(false),
@@ -1008,9 +1008,9 @@ impl Default for AppSettings {
             custom_ai_tags: Some(Vec::new()),
             keyword_sets: Vec::new(),
             active_keyword_set: 0,
-            #[cfg(target_os = "android")]
+            #[cfg(mobile)]
             thumbnail_size: Some("small".to_string()),
-            #[cfg(not(target_os = "android"))]
+            #[cfg(desktop)]
             thumbnail_size: Some("medium".to_string()),
             thumbnail_aspect_ratio: Some("contain".to_string()),
             ai_provider: Some("cpu".to_string()),
@@ -1028,9 +1028,9 @@ impl Default for AppSettings {
             library_view_mode: Some("flat".to_string()),
             export_presets: default_export_presets(),
             my_lenses: Some(Vec::new()),
-            #[cfg(target_os = "android")]
+            #[cfg(mobile)]
             high_res_zoom_multiplier: Some(0.75),
-            #[cfg(not(target_os = "android"))]
+            #[cfg(desktop)]
             high_res_zoom_multiplier: Some(1.0),
             enable_folder_image_counts: Some(false),
             display_edit_icon: Some(true),
@@ -1039,9 +1039,9 @@ impl Default for AppSettings {
             is_waveform_visible: Some(false),
             waveform_height: Some(220),
             active_waveform_channel: Some("luma".to_string()),
-            #[cfg(any(target_os = "linux", target_os = "android"))]
+            #[cfg(any(target_os = "linux", mobile))]
             use_wgpu_renderer: Some(false),
-            #[cfg(not(any(target_os = "linux", target_os = "android")))]
+            #[cfg(not(any(target_os = "linux", mobile)))]
             use_wgpu_renderer: Some(true),
             editor_neutral_grey_bg: Some(false),
             canvas_input_mode: Some("mouse".to_string()),
@@ -1052,13 +1052,13 @@ impl Default for AppSettings {
             zoom_photo_to_pixel_click: Some(false),
             keybinds: HashMap::new(),
             speed_edit_adjustments: None,
-            #[cfg(target_os = "android")]
+            #[cfg(mobile)]
             thumbnail_worker_threads: Some(2),
-            #[cfg(not(target_os = "android"))]
+            #[cfg(desktop)]
             thumbnail_worker_threads: Some(4),
-            #[cfg(target_os = "android")]
+            #[cfg(mobile)]
             image_cache_size: Some(2),
-            #[cfg(not(target_os = "android"))]
+            #[cfg(desktop)]
             image_cache_size: Some(5),
             ai_cache_limit_gb: Some(default_ai_cache_limit_gb()),
             thumbnail_cache_limit_gb: Some(default_thumbnail_cache_limit_gb()),

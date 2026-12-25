@@ -1,0 +1,8 @@
+{
+  "bundle": {
+    "resources": ["resources/film_luts", "resources/licenses", "lensfun_db"],
+    "iOS": {
+      "minimumSystemVersion": "16.0"
+    }
+  }
+}

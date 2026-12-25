@@ -60,13 +60,13 @@ use crate::app::launch_request::{
 };
 use crate::app::logging::setup_logging;
 use crate::app::settings::{AppSettings, load_settings};
-#[cfg(not(target_os = "android"))]
+#[cfg(desktop)]
 use crate::app::state::WindowState;
 use crate::app::state::{
     AppState, MetadataManager, ThumbnailManager, ThumbnailProgressTracker, ViewerSession,
     ViewerState,
 };
-#[cfg(not(target_os = "android"))]
+#[cfg(desktop)]
 use crate::platform::main_window::{
     MAIN_WINDOW_MIN_SIZE, MAIN_WINDOW_STATE_FILE, available_monitor_bounds, read_window_state,
     saved_window_state_is_usable, write_window_state,
@@ -394,7 +394,7 @@ pub fn run() {
 
             let window_cfg = app.config().app.windows.first().unwrap().clone();
             let decorations = settings.decorations.unwrap_or(window_cfg.decorations);
-            #[cfg(target_os = "android")]
+            #[cfg(mobile)]
             let _ = decorations;
 
             let main_window_cfg = app
@@ -406,25 +406,25 @@ pub fn run() {
                 .expect("Main window config not found")
                 .clone();
 
-            #[cfg_attr(target_os = "android", allow(unused_mut))]
+            #[cfg_attr(mobile, allow(unused_mut))]
             let mut window_builder =
                 tauri::WebviewWindowBuilder::from_config(app.handle(), &main_window_cfg)
                     .unwrap();
 
-            #[cfg(not(target_os = "android"))]
+            #[cfg(desktop)]
             {
                 window_builder = window_builder.decorations(decorations).visible(false);
             }
 
             let window = window_builder.build().expect("Failed to build window");
 
-            #[cfg(not(target_os = "android"))]
+            #[cfg(desktop)]
             app::settings::apply_saved_ui_scale(&window, &settings);
 
             #[cfg(target_os = "android")]
             platform::android::initialize_android(&window);
 
-            #[cfg(not(target_os = "android"))]
+            #[cfg(desktop)]
             {
                 let app_state = app.state::<AppState>();
                 if let Err(error) = get_or_init_gpu_context(&app_state, app.handle()) {

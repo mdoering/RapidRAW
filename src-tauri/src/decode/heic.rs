@@ -527,7 +527,7 @@ fn decode_gain_map_pixels(bytes: &[u8], container: &Container, item: u16) -> Res
     wic_decode(&gain_map, false)
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "ios"))]
 fn core_image_decode(bytes: &[u8], gain_map: bool) -> Result<Rgb32FImage> {
     use objc2::rc::autoreleasepool;
     use objc2::runtime::AnyObject;
@@ -554,7 +554,7 @@ fn core_image_decode(bytes: &[u8], gain_map: bool) -> Result<Rgb32FImage> {
         let image_options = NSDictionary::from_slices(&image_keys, &image_values);
         let image =
             CIImage::imageWithData_options(&NSData::with_bytes(bytes), Some(&image_options))
-                .ok_or_else(|| anyhow!("macOS could not decode this HEIC file"))?;
+                .ok_or_else(|| anyhow!("Core Image could not decode this HEIC file"))?;
         let extent = image.extent();
         let width = extent.size.width.round() as usize;
         let height = extent.size.height.round() as usize;
@@ -585,12 +585,12 @@ fn core_image_decode(bytes: &[u8], gain_map: bool) -> Result<Rgb32FImage> {
     })
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "ios"))]
 fn decode_pixels(bytes: &[u8], _container: &Container) -> Result<Rgb32FImage> {
     core_image_decode(bytes, false)
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "ios"))]
 fn decode_gain_map_pixels(bytes: &[u8], _container: &Container, _item: u16) -> Result<Rgb32FImage> {
     core_image_decode(bytes, true)
 }
@@ -605,12 +605,12 @@ fn decode_gain_map_pixels(bytes: &[u8], _container: &Container, item: u16) -> Re
     libheif::decode(bytes, Some(item.into()))
 }
 
-#[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
+#[cfg(target_os = "android")]
 fn decode_pixels(_bytes: &[u8], _container: &Container) -> Result<Rgb32FImage> {
     Err(anyhow!("HEIC files are not supported on this platform"))
 }
 
-#[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
+#[cfg(target_os = "android")]
 fn decode_gain_map_pixels(
     _bytes: &[u8],
     _container: &Container,

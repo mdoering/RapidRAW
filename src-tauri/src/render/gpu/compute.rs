@@ -791,7 +791,7 @@ impl<T> PerDevice<T> {
 }
 
 const FALLBACK_ADAPTER_MEMORY: u64 = 2 << 30;
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", target_os = "ios")))]
 const DEVICE_LOCAL_HEAP: u32 = 1;
 
 #[cfg(target_os = "windows")]
@@ -822,7 +822,7 @@ fn dxgi_memory(context: &GpuContext) -> Option<u64> {
     }
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", target_os = "ios")))]
 fn vulkan_memory(context: &GpuContext) -> Option<u64> {
     let adapter = unsafe { context.adapter.as_hal::<wgpu::hal::api::Vulkan>() }?;
     let properties = unsafe {
@@ -839,7 +839,7 @@ fn vulkan_memory(context: &GpuContext) -> Option<u64> {
         .filter(|size| *size > 0)
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "ios"))]
 fn metal_memory(context: &GpuContext) -> Option<u64> {
     let device = unsafe { context.device.as_hal::<wgpu::hal::api::Metal>() }?;
     let raw = &**device.raw_device();
@@ -852,12 +852,12 @@ fn queried_memory(context: &GpuContext) -> Option<u64> {
     dxgi_memory(context).or_else(|| vulkan_memory(context))
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "ios"))]
 fn queried_memory(context: &GpuContext) -> Option<u64> {
     metal_memory(context)
 }
 
-#[cfg(not(any(target_os = "windows", target_os = "macos")))]
+#[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "ios")))]
 fn queried_memory(context: &GpuContext) -> Option<u64> {
     vulkan_memory(context)
 }

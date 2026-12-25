@@ -117,13 +117,26 @@ gphoto2 = { git = "https://github.com/CyberTimon/libgphoto2-rs", optional = true
 [target.'cfg(target_os = "macos")'.dependencies]
 ort = { version = "=2.0.0-rc.15", default-features = false, features = ["coreml"] }
 apple-native-keyring-store = { version = "1", features = ["keychain"] }
-objc2 = "0.6"
 block2 = "0.6"
 objc2-app-kit = { version = "0.3.2", default-features = false, features = [
     "std",
     "NSApplication",
     "NSHapticFeedback",
 ] }
+objc2-quartz-core = { version = "0.3.2", default-features = false, features = [
+    "std",
+    "CALayer",
+    "CAMetalLayer",
+    "objc2-core-graphics",
+] }
+
+[target.'cfg(target_os = "ios")'.dependencies]
+apple-native-keyring-store = { version = "1", features = ["protected"] }
+keyring-core = "1"
+reqwest = { version = "0.13", default-features = false, features = ["json", "multipart", "rustls", "stream"] }
+
+[target.'cfg(any(target_os = "macos", target_os = "ios"))'.dependencies]
+objc2 = "0.6"
 objc2-foundation = { version = "0.3.2", features = [
     "block2",
     "NSNotification",
@@ -138,12 +151,6 @@ objc2-foundation = { version = "0.3.2", features = [
 ] }
 objc2-core-foundation = { version = "0.3.2", features = ["CFCGTypes"] }
 objc2-core-graphics = { version = "0.3.2", features = ["CGColorSpace"] }
-objc2-quartz-core = { version = "0.3.2", default-features = false, features = [
-    "std",
-    "CALayer",
-    "CAMetalLayer",
-    "objc2-core-graphics",
-] }
 objc2-core-image = { version = "0.3.2", features = [
     "CIContext",
     "CIFilter",

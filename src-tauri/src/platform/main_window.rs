@@ -1,18 +1,18 @@
-#[cfg(not(target_os = "android"))]
+#[cfg(desktop)]
 use tauri::Manager;
 
 use crate::app::launch_request::LaunchPayload;
 use crate::app::state::AppState;
-#[cfg(not(target_os = "android"))]
+#[cfg(desktop)]
 use crate::app::state::WindowState;
 
-#[cfg(not(target_os = "android"))]
+#[cfg(desktop)]
 pub const MAIN_WINDOW_STATE_FILE: &str = "window_state.json";
 
-#[cfg(not(target_os = "android"))]
+#[cfg(desktop)]
 pub const MAIN_WINDOW_MIN_SIZE: (f64, f64) = (800.0, 600.0);
 
-#[cfg(not(target_os = "android"))]
+#[cfg(desktop)]
 #[derive(Clone, Copy, Debug)]
 pub struct MonitorBounds {
     pub x: i32,
@@ -21,7 +21,7 @@ pub struct MonitorBounds {
     pub height: u32,
 }
 
-#[cfg(not(target_os = "android"))]
+#[cfg(desktop)]
 pub fn available_monitor_bounds(window: &tauri::WebviewWindow) -> Vec<MonitorBounds> {
     window
         .available_monitors()
@@ -43,14 +43,14 @@ pub fn available_monitor_bounds(window: &tauri::WebviewWindow) -> Vec<MonitorBou
         .unwrap_or_default()
 }
 
-#[cfg(not(target_os = "android"))]
+#[cfg(desktop)]
 pub fn read_window_state(app_handle: &tauri::AppHandle, file_name: &str) -> Option<WindowState> {
     let path = app_handle.path().app_config_dir().ok()?.join(file_name);
     let contents = std::fs::read_to_string(path).ok()?;
     serde_json::from_str(&contents).ok()
 }
 
-#[cfg(not(target_os = "android"))]
+#[cfg(desktop)]
 pub fn write_window_state(app_handle: &tauri::AppHandle, file_name: &str, state: &WindowState) {
     if let Ok(config_dir) = app_handle.path().app_config_dir() {
         let _ = std::fs::create_dir_all(&config_dir);
@@ -60,7 +60,7 @@ pub fn write_window_state(app_handle: &tauri::AppHandle, file_name: &str, state:
     }
 }
 
-#[cfg(not(target_os = "android"))]
+#[cfg(desktop)]
 pub fn saved_window_state_is_usable(
     state: &WindowState,
     monitors: &[MonitorBounds],
@@ -105,10 +105,10 @@ pub fn frontend_ready(
     let is_first_run = !state
         .window_setup_complete
         .swap(true, std::sync::atomic::Ordering::Relaxed);
-    #[cfg(target_os = "android")]
+    #[cfg(mobile)]
     let _ = (is_first_run, &window, &app_handle);
 
-    #[cfg(not(target_os = "android"))]
+    #[cfg(desktop)]
     {
         #[cfg(any(windows, target_os = "linux"))]
         let mut should_maximize = false;

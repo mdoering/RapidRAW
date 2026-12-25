@@ -136,6 +136,7 @@ fn runtime_libraries(
             "libonnxruntime.so",
             "7f2f5c400f70a70bc4dce907752c48e2691de5e70d4c08cff45639e0e98f480e",
         )],
+        ("ios", _) => vec![],
         _ => panic!("Unsupported target: {}-{}", target_os, target_arch),
     }
 }

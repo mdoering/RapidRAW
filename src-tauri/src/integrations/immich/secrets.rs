@@ -5,7 +5,8 @@ const ACCOUNT: &str = "api-key";
     target_os = "linux",
     target_os = "macos",
     target_os = "windows",
-    target_os = "android"
+    target_os = "android",
+    target_os = "ios"
 ))]
 mod store {
     use std::sync::OnceLock;
@@ -17,6 +18,8 @@ mod store {
             let store = zbus_secret_service_keyring_store::Store::new();
             #[cfg(target_os = "macos")]
             let store = apple_native_keyring_store::keychain::Store::new();
+            #[cfg(target_os = "ios")]
+            let store = apple_native_keyring_store::protected::Store::new();
             #[cfg(target_os = "windows")]
             let store = windows_native_keyring_store::Store::new();
             #[cfg(target_os = "android")]
@@ -55,7 +58,8 @@ mod store {
     target_os = "linux",
     target_os = "macos",
     target_os = "windows",
-    target_os = "android"
+    target_os = "android",
+    target_os = "ios"
 ))]
 pub fn save(api_key: &str) -> bool {
     let api_key = api_key.to_string();
@@ -83,7 +87,8 @@ pub fn save(api_key: &str) -> bool {
     target_os = "linux",
     target_os = "macos",
     target_os = "windows",
-    target_os = "android"
+    target_os = "android",
+    target_os = "ios"
 ))]
 pub fn load() -> Option<String> {
     match store::with_entry(|entry| entry.get_password())? {
@@ -100,7 +105,8 @@ pub fn load() -> Option<String> {
     target_os = "linux",
     target_os = "macos",
     target_os = "windows",
-    target_os = "android"
+    target_os = "android",
+    target_os = "ios"
 )))]
 pub fn save(_api_key: &str) -> bool {
     false
@@ -110,7 +116,8 @@ pub fn save(_api_key: &str) -> bool {
     target_os = "linux",
     target_os = "macos",
     target_os = "windows",
-    target_os = "android"
+    target_os = "android",
+    target_os = "ios"
 )))]
 pub fn load() -> Option<String> {
     None
