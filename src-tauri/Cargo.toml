@@ -77,7 +77,7 @@ jxl-encoder = "0.3.4"
 libc = "0.2.191"
 rgb = "0.8.53"
 imgref = "1.12.3"
-sysinfo = "0.40"
+sysinfo = { version = "0.40", default-features = false, features = ["disk", "system"] }
 # =2.8.0: tauri-plugin-clerk 0.1.1 only strips the Origin header in the 2.8 fetch IPC format. From 2.9 on, Clerk
 # rejects sign-in (Origin + Authorization). Keep @tauri-apps/plugin-http in package.json on the same version.
 tauri-plugin-http = "=2.8.0"
