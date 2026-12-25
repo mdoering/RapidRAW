@@ -1,0 +1,104 @@
+name: iOS simulator
+
+on:
+  push:
+    branches:
+      - claude/kind-maxwell-38ia7z
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  BUNDLE_ID: io.github.CyberTimon.RapidRAW
+  OUT: ${{ github.workspace }}/ios-out
+
+jobs:
+  simulator:
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          rustflags: ''
+          rust-src-dir: src-tauri
+          target: aarch64-apple-ios-sim
+          cache: false
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          key: ios-simulator
+          cache-on-failure: true
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - run: npm ci
+
+      - name: Generate the Xcode project
+        run: |
+          mkdir -p "$OUT"
+          (cd src-tauri && rustup target add aarch64-apple-ios-sim)
+          xcodebuild -version
+          npx tauri ios init --ci 2>&1 | tee "$OUT/init.log"
+
+      - name: Build for the simulator
+        run: npx tauri ios build --ci --debug --target aarch64-sim --verbose 2>&1 | tee "$OUT/build.log"
+
+      - name: Start the app
+        run: |
+          app="$(find src-tauri/gen/apple/build -name '*.app' -type d -prune | head -n 1)"
+          echo "App: $app"
+          udid="$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | test("^iPhone [0-9]+$"))] | last | .udid')"
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl install "$udid" "$app"
+          pid="$(xcrun simctl launch --stdout="$OUT/stdout.log" --stderr="$OUT/stderr.log" "$udid" "$BUNDLE_ID" | awk '{print $NF}')"
+          sleep 30
+          xcrun simctl io "$udid" screenshot "$OUT/start.png"
+          data="$(xcrun simctl get_app_container "$udid" "$BUNDLE_ID" data)"
+          find "$data" -name '*.log' -exec cp {} "$OUT/app.log" \;
+          cp ~/Library/Logs/DiagnosticReports/RapidRAW*.ips "$OUT/" 2>/dev/null || true
+          ps -p "$pid"
+
+      - name: Report
+        if: always()
+        run: |
+          cd "$OUT" || exit 0
+          note() {
+            split -b 3000 "$2" "$RUNNER_TEMP/part-"
+            for part in "$RUNNER_TEMP"/part-*; do
+              text="$(sed -e 's/%/%25/g' -e $'s/\r//g' "$part" | awk '{printf "%s%%0A", $0}')"
+              echo "::$3 title=$1 ${part##*-}::$text"
+            done
+            rm -f "$RUNNER_TEMP"/part-*
+          }
+          errors="$RUNNER_TEMP/errors.txt"
+          cat init.log build.log 2>/dev/null | grep -E -A 12 '(^|[^a-z_])(error|Error|ERROR|panicked|Undefined symbols|ld:)' | head -c 9000 > "$errors" || true
+          [ -s "$errors" ] && note errors "$errors" error
+          for log in init build stderr stdout app; do
+            [ -s "$log.log" ] && tail -c 2900 "$log.log" > "$RUNNER_TEMP/tail.txt" && note "$log" "$RUNNER_TEMP/tail.txt" warning
+          done
+          if [ -f start.png ]; then
+            sips -Z 640 -s format jpeg -s formatOptions 45 start.png --out "$RUNNER_TEMP/start.jpg" > /dev/null
+            base64 -i "$RUNNER_TEMP/start.jpg" | tr -d '\n' > "$RUNNER_TEMP/start.b64"
+            note screenshot "$RUNNER_TEMP/start.b64" notice
+          fi
+
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: ios-simulator
+          path: ios-out
