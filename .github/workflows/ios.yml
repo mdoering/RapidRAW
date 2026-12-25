@@ -71,7 +71,28 @@ jobs:
           data="$(xcrun simctl get_app_container "$udid" "$BUNDLE_ID" data)"
           find "$data" -name '*.log' -exec cp {} "$OUT/app.log" \;
           cp ~/Library/Logs/DiagnosticReports/RapidRAW*.ips "$OUT/" 2>/dev/null || true
+          echo "UDID=$udid" >> "$GITHUB_ENV"
           ps -p "$pid"
+
+      - name: Develop a photo with the engine
+        if: ${{ !cancelled() && env.UDID != '' }}
+        env:
+          EDITS: '{"activeTools":{"basic":true,"colorPresence":true,"presence":true,"whiteBalance":true,"lut":true,"light":true,"color":true,"details":true,"curves":true,"effects":true,"vignette":true},"exposure":0.4,"contrast":15,"highlights":-30,"shadows":25,"temperature":12,"hue":20,"saturation":15,"vibrance":10,"clarity":15,"rotation":2,"crop":{"unit":"px","x":300,"y":200,"width":2400,"height":1600},"lutIntensity":80}'
+        run: |
+          xcrun simctl terminate "$UDID" "$BUNDLE_ID" || true
+          docs="$(xcrun simctl get_app_container "$UDID" "$BUNDLE_ID" data)/Documents"
+          app="$(xcrun simctl get_app_container "$UDID" "$BUNDLE_ID" app)"
+          mkdir -p "$docs"
+          cp public/splash-light.jpg "$docs/photo.jpg"
+          sips -s format heic public/splash-light.jpg --out "$docs/photo.heic" > /dev/null
+          jq -c --arg lut "$(find "$app" -name 'K-Portra 400.cube')" '.lutPath = $lut' <<< "$EDITS" | tee "$docs/edits.json"
+          for kind in jpg heic; do
+            xcrun simctl launch --stdout="$OUT/export-$kind.log" --stderr="$OUT/export-$kind.err" "$UDID" "$BUNDLE_ID" \
+              export "$docs/photo.$kind" --output "$docs/from-$kind.jpg" --format jpeg --quality 95 --adjustments "$docs/edits.json"
+            for _ in $(seq 60); do [ -s "$docs/from-$kind.jpg" ] && break; sleep 2; done
+            sleep 3
+            cp "$docs/from-$kind.jpg" "$OUT/"
+          done
 
       - name: Report
         if: always()
@@ -91,11 +112,12 @@ jobs:
           for log in init build stderr stdout app; do
             [ -s "$log.log" ] && tail -c 2900 "$log.log" > "$RUNNER_TEMP/tail.txt" && note "$log" "$RUNNER_TEMP/tail.txt" warning
           done
-          if [ -f start.png ]; then
-            sips -Z 640 -s format jpeg -s formatOptions 45 start.png --out "$RUNNER_TEMP/start.jpg" > /dev/null
-            base64 -i "$RUNNER_TEMP/start.jpg" | tr -d '\n' > "$RUNNER_TEMP/start.b64"
-            note screenshot "$RUNNER_TEMP/start.b64" notice
-          fi
+          for image in start.png from-jpg.jpg from-heic.jpg; do
+            [ -f "$image" ] || continue
+            sips -Z 480 -s format jpeg -s formatOptions 45 "$image" --out "$RUNNER_TEMP/small.jpg" > /dev/null
+            base64 -i "$RUNNER_TEMP/small.jpg" | tr -d '\n' > "$RUNNER_TEMP/small.b64"
+            note "$image" "$RUNNER_TEMP/small.b64" notice
+          done
 
       - uses: actions/upload-artifact@v6
         if: always()
