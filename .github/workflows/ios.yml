@@ -90,13 +90,29 @@ jobs:
           cp public/splash-light.jpg "$docs/photo.jpg"
           sips -s format heic public/splash-light.jpg --out "$docs/photo.heic" > /dev/null
           jq -c --arg lut "$(find "$app" -name 'K-Portra 400.cube')" '.lutPath = $lut' <<< "$EDITS" | tee "$docs/edits.json"
-          for kind in jpg heic; do
-            xcrun simctl launch --stdout="$OUT/export-$kind.log" --stderr="$OUT/export-$kind.err" "$UDID" "$BUNDLE_ID" \
-              export "$docs/photo.$kind" --output "$docs/from-$kind.jpg" --format jpeg --quality 95 --adjustments "$docs/edits.json"
-            for _ in $(seq 60); do [ -s "$docs/from-$kind.jpg" ] && break; sleep 2; done
+          echo '{}' > "$docs/plain.json"
+          failed=0
+          develop() {
+            pid="$(xcrun simctl launch --stdout="$OUT/export-$1.log" --stderr="$OUT/export-$1.err" "$UDID" "$BUNDLE_ID" \
+              export "$docs/$2" --output "$docs/from-$1.jpg" --format jpeg --quality 95 --adjustments "$docs/$3" | awk '{print $NF}')"
+            start="$(date +%s)"
+            for _ in $(seq 120); do
+              [ -s "$docs/from-$1.jpg" ] && break
+              ps -p "$pid" > /dev/null || break
+              sleep 2
+            done
+            echo "$1: $(($(date +%s) - start)) s, $(ps -p "$pid" > /dev/null && echo 'still running' || echo ended)" | tee -a "$OUT/times.log"
+            [ -s "$docs/from-$1.jpg" ] || sample "$pid" 2 -file "$OUT/sample-$1.txt" > /dev/null 2>&1 || true
             sleep 3
-            cp "$docs/from-$kind.jpg" "$OUT/"
-          done
+            cp "$docs/from-$1.jpg" "$OUT/" || failed=1
+            xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2> /dev/null || true
+          }
+          develop plain photo.jpg plain.json
+          develop jpg photo.jpg edits.json
+          develop heic photo.heic edits.json
+          find "$docs/.." -name app.log -exec cp {} "$OUT/app-export.log" \;
+          cp ~/Library/Logs/DiagnosticReports/RapidRAW*.ips "$OUT/" 2>/dev/null || true
+          exit "$failed"
 
       - name: Report
         if: always()
@@ -110,13 +126,31 @@ jobs:
             done
             rm -f "${RUNNER_TEMP:?}"/part-*
           }
+          declare -f note > "$RUNNER_TEMP/note.sh"
           errors="$RUNNER_TEMP/errors.txt"
           cat init.log build.log 2>/dev/null | sed $'s/\x1b\\[[0-9;]*m//g' | grep -vE 'Downloaded|Compiling|incompatible-sysroot' \
-            | grep -E -A 12 '^ *(error|Error)|fatal error|panicked|Undefined symbols|ld: ' | cut -c 1-400 | head -c 12000 > "$errors" || true
+            | grep -E -A 12 '^ *(error|Error)|fatal error|panicked|Undefined symbols|(^|[^a-z])ld: ' | cut -c 1-400 | head -c 12000 > "$errors" || true
           [ -s "$errors" ] && note errors "$errors" error
           for log in init build stderr stdout app; do
             [ -s "$log.log" ] && tail -c 2900 "$log.log" > "$RUNNER_TEMP/tail.txt" && note "$log" "$RUNNER_TEMP/tail.txt" warning
           done
+          exit 0
+
+      - name: Report exports
+        if: always()
+        run: |
+          cd "$OUT" || exit 0
+          source "$RUNNER_TEMP/note.sh"
+          for kind in plain jpg heic; do
+            cat "export-$kind.log" "export-$kind.err" 2>/dev/null | tail -c 1400 | sed "s/^/$kind: /"
+          done | cat times.log - 2>/dev/null > "$RUNNER_TEMP/exports.txt" || true
+          [ -s "$RUNNER_TEMP/exports.txt" ] && note exports "$RUNNER_TEMP/exports.txt" warning
+          [ -s app-export.log ] && tail -c 5800 app-export.log > "$RUNNER_TEMP/tail.txt" && note log "$RUNNER_TEMP/tail.txt" warning
+          sample="$(find . -name 'sample-*.txt' | sort | head -n 1)"
+          [ -n "$sample" ] && grep -E 'Thread_|rapidraw|wgpu|naga|Metal|MTL' "$sample" | cut -c 1-170 | head -c 8800 > "$RUNNER_TEMP/tail.txt" && note sample "$RUNNER_TEMP/tail.txt" warning
+          crash="$(find . -name '*.ips' | sort | tail -n 1)"
+          [ -n "$crash" ] && tail -n +2 "$crash" | jq -r '(.exception | tostring), (.termination | tostring), (.asi | tostring), (.threads[] | select(.triggered) | .frames[:30][] | .symbol // "?")' | cut -c 1-300 | head -c 5800 > "$RUNNER_TEMP/tail.txt" && note crash "$RUNNER_TEMP/tail.txt" error
+          exit 0
 
       - name: Report images
         if: always()
