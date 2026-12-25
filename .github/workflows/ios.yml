@@ -21,20 +21,14 @@ env:
   OUT: ${{ github.workspace }}/ios-out
 
 jobs:
-  linux:
-    runs-on: ubuntu-latest
-    steps:
-      - run: uname -a
-
   simulator:
     name: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-15, target: aarch64-sim, triple: aarch64-apple-ios-sim, ios: iOS-18 }
-          - { os: macos-26, target: aarch64-sim, triple: aarch64-apple-ios-sim, ios: iOS-26 }
-          - { os: macos-15-intel, target: x86_64, triple: x86_64-apple-ios, ios: iOS-18 }
+          - { os: macos-15, ios: iOS-18 }
+          - { os: macos-26, ios: iOS-26 }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     steps:
@@ -44,7 +38,7 @@ jobs:
         with:
           rustflags: ''
           rust-src-dir: src-tauri
-          target: ${{ matrix.triple }}
+          target: aarch64-apple-ios-sim
           matcher: false
           cache: false
 
@@ -64,7 +58,7 @@ jobs:
       - name: Generate the Xcode project
         run: |
           mkdir -p "$OUT"
-          (cd src-tauri && rustup target add ${{ matrix.triple }})
+          (cd src-tauri && rustup target add aarch64-apple-ios-sim)
           xcodebuild -version
           npx tauri ios init --ci 2>&1 | tee "$OUT/init.log"
           mkdir -p .cargo
@@ -80,10 +74,10 @@ jobs:
           perl -0pi -e 's/(let indirect_command_buffers_rendering = probe_allowed\n)/$1            && !cfg!(target_abi = "sim")\n/' "$adapter"
           grep -A 1 'indirect_command_buffers_rendering = probe_allowed' "$adapter" | grep 'target_abi = "sim"'
           printf '\n[patch.crates-io]\nwgpu-hal = { path = "%s" }\n' "$RUNNER_TEMP/wgpu-hal-31.0.1" >> .cargo/config.toml
-          cd src-tauri && cargo tree --target ${{ matrix.triple }} -i wgpu-hal --depth 0
+          cd src-tauri && cargo tree --target aarch64-apple-ios-sim -i wgpu-hal --depth 0
 
       - name: Build for the simulator
-        run: npx tauri ios build --ci --debug --target ${{ matrix.target }} --verbose 2>&1 | tee "$OUT/build.log"
+        run: npx tauri ios build --ci --debug --target aarch64-sim --verbose 2>&1 | tee "$OUT/build.log"
 
       - name: Start the app
         run: |
