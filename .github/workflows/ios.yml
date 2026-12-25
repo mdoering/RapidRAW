@@ -37,7 +37,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
-          key: ios-simulator
+          key: ios-simulator-2
           cache-on-failure: true
 
       - uses: actions/setup-node@v5
@@ -53,6 +53,9 @@ jobs:
           (cd src-tauri && rustup target add aarch64-apple-ios-sim)
           xcodebuild -version
           npx tauri ios init --ci 2>&1 | tee "$OUT/init.log"
+          mkdir -p .cargo
+          sysroot="-isysroot $(xcrun --sdk macosx --show-sdk-path)"
+          printf '[env]\nCFLAGS_aarch64_apple_darwin = "%s"\nCXXFLAGS_aarch64_apple_darwin = "%s"\n' "$sysroot" "$sysroot" | tee .cargo/config.toml
 
       - name: Build for the simulator
         run: npx tauri ios build --ci --debug --target aarch64-sim --verbose 2>&1 | tee "$OUT/build.log"
@@ -100,14 +103,15 @@ jobs:
           cd "$OUT" || exit 0
           note() {
             split -b 3000 "$2" "$RUNNER_TEMP/part-"
-            for part in "$RUNNER_TEMP"/part-*; do
+            for part in "${RUNNER_TEMP:?}"/part-*; do
               text="$(sed -e 's/%/%25/g' -e $'s/\r//g' "$part" | awk '{printf "%s%%0A", $0}')"
               echo "::$3 title=$1 ${part##*-}::$text"
             done
-            rm -f "$RUNNER_TEMP"/part-*
+            rm -f "${RUNNER_TEMP:?}"/part-*
           }
           errors="$RUNNER_TEMP/errors.txt"
-          cat init.log build.log 2>/dev/null | grep -E -A 12 '(^|[^a-z_])(error|Error|ERROR|panicked|Undefined symbols|ld:)' | head -c 9000 > "$errors" || true
+          cat init.log build.log 2>/dev/null | sed $'s/\x1b\\[[0-9;]*m//g' | grep -vE 'Downloaded|Compiling|incompatible-sysroot' \
+            | grep -E -A 12 '^ *(error|Error)|fatal error|panicked|Undefined symbols|ld: ' | cut -c 1-400 | head -c 12000 > "$errors" || true
           [ -s "$errors" ] && note errors "$errors" error
           for log in init build stderr stdout app; do
             [ -s "$log.log" ] && tail -c 2900 "$log.log" > "$RUNNER_TEMP/tail.txt" && note "$log" "$RUNNER_TEMP/tail.txt" warning
