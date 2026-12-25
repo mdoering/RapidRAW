@@ -21,6 +21,11 @@ env:
   OUT: ${{ github.workspace }}/ios-out
 
 jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - run: uname -a
+
   simulator:
     name: ${{ matrix.os }}
     strategy:
