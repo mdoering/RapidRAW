@@ -157,6 +157,7 @@ import {
   setTargetAlbum,
 } from '../utils/libraryOps';
 import { nextLibraryRedo, nextLibraryUndo, redoLibraryChange, undoLibraryChange } from '../utils/libraryUndo';
+import { isMobileOs } from '../utils/platform';
 import { canGoToFolder, goToFolder, openSmartAlbumEditor } from '../store/useOrganizeStore';
 import { findDuplicates } from '../store/useReviewStore';
 import type { ParseKeys, TFunction } from 'i18next';
@@ -486,7 +487,7 @@ export function useAppContextMenus(latestProps: UseAppContextMenusProps) {
             ]
           : []),
         ...buildEditInOptions(selectedImage.path),
-        ...(osPlatform !== 'android'
+        ...(!isMobileOs(osPlatform)
           ? [
               {
                 label: isViewerOpen ? t('contextMenus.editor.closeViewer') : t('contextMenus.editor.openViewer'),

@@ -52,6 +52,7 @@ import { cameraDisplayName, getDefaultAdjustments, isSameCamera } from '../../..
 import { useSettingsStore } from '../../../store/useSettingsStore';
 import type { CameraDefaults, DevelopDefaultsSettings } from '../../../types/settings';
 import { hasAiSubMasks, mergeAiMaskResults, stripAiMaskResults } from '../../../utils/maskUtils';
+import { pickedFilePath } from '../../../utils/platform';
 import { Invokes } from '../../../types/invokes';
 import { OPTION_SEPARATOR, type Option } from '../../../types/ui';
 import { Preset } from '../../../types/editor';
@@ -1103,7 +1104,7 @@ export default function PresetsPanel({ onNavigateToCommunity }: PresetsPanelProp
         return;
       }
 
-      const paths = Array.isArray(selectedPaths) ? selectedPaths : [selectedPaths];
+      const paths = selectedPaths.map(pickedFilePath);
       if (paths.length === 0) {
         return;
       }

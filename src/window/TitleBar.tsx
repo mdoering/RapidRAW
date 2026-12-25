@@ -2,6 +2,7 @@ import { useCallback, useState, useEffect, useMemo } from 'react';
 import { platform } from '@tauri-apps/plugin-os';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { Minus, Square, X } from 'lucide-react';
+import { isMobileOs } from '../utils/platform';
 
 const RestoreDownIcon = ({ size = 14, className = '' }) => (
   <svg
@@ -82,7 +83,7 @@ export default function TitleBar() {
   const isMac = osPlatform === 'macos';
   const isLinux = osPlatform === 'linux';
   const isWindows = osPlatform === 'windows';
-  const isMobile = osPlatform === 'android';
+  const isMobile = isMobileOs(osPlatform);
   if (!osPlatform || isMobile) {
     return null;
   }

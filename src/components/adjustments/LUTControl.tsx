@@ -12,6 +12,7 @@ import { useSettingsStore } from '../../store/useSettingsStore';
 import { useHoverPreview, withLut } from '../../hooks/useEditorActions';
 import { LutEntry, isCameraLut, useLutStore } from '../../store/useLutStore';
 import { forgetCameraLut, useInstalledFrame, useVideoKind } from '../../store/videoIntegration';
+import { pickedFilePath } from '../../utils/platform';
 
 interface LutPreview {
   path: string;
@@ -172,7 +173,7 @@ export default function LUTControl({
               },
             ],
       });
-      const sourcePaths = Array.isArray(selected) ? selected : selected ? [selected] : [];
+      const sourcePaths = (selected ?? []).map(pickedFilePath);
       if (sourcePaths.length === 0) return;
 
       let validPaths = sourcePaths;

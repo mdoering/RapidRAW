@@ -117,6 +117,7 @@ import { isImmichAlbumId } from './utils/immichApi';
 import { guardWindowClose, watchWindowClose } from './utils/windowClose';
 import { loadFolderChildren } from './utils/libraryOps';
 import { MODAL_ROOT_ID } from './utils/modalRoot';
+import { isMobileOs } from './utils/platform';
 import { useImmichEvents } from './hooks/useImmichEvents';
 import { useLibraryNavigator } from './hooks/useLibraryNavigator';
 import LibraryFileDrop, { photoAtPoint } from './components/panel/right/LibraryFileDrop';
@@ -302,8 +303,9 @@ function App() {
     })),
   );
 
-  const defaultThumbnailSize = osPlatform === 'android' ? ThumbnailSize.Small : ThumbnailSize.Medium;
-  const defaultLibraryViewMode = osPlatform === 'android' ? LibraryViewMode.Recursive : LibraryViewMode.Flat;
+  const isMobile = isMobileOs(osPlatform);
+  const defaultThumbnailSize = isMobile ? ThumbnailSize.Small : ThumbnailSize.Medium;
+  const defaultLibraryViewMode = isMobile ? LibraryViewMode.Recursive : LibraryViewMode.Flat;
 
   const selectedImagePathRef = useRef<string | null>(null);
   useEffect(() => {
@@ -353,18 +355,17 @@ function App() {
     setLibraryViewMode,
   });
 
-  const isAndroid = osPlatform === 'android';
   const COMPACT_EDITOR_MAX_WIDTH = 900;
-  const ANDROID_COMPACT_MAX_WIDTH = 600;
-  const ANDROID_FULL_MIN_WIDTH = 1000;
+  const MOBILE_COMPACT_MAX_WIDTH = 600;
+  const MOBILE_FULL_MIN_WIDTH = 1000;
 
   const isPortraitViewport = viewportSize.width > 0 && viewportSize.height > viewportSize.width;
 
   type LayoutMode = 'compact' | 'wide' | 'full';
-  const layoutMode: LayoutMode = isAndroid
-    ? viewportSize.width >= ANDROID_FULL_MIN_WIDTH
+  const layoutMode: LayoutMode = isMobile
+    ? viewportSize.width >= MOBILE_FULL_MIN_WIDTH
       ? 'full'
-      : isPortraitViewport && viewportSize.width < ANDROID_COMPACT_MAX_WIDTH
+      : isPortraitViewport && viewportSize.width < MOBILE_COMPACT_MAX_WIDTH
         ? 'compact'
         : 'wide'
     : isPortraitViewport && viewportSize.width > 0 && viewportSize.width <= COMPACT_EDITOR_MAX_WIDTH
@@ -1138,7 +1139,7 @@ function App() {
           className="pointer-events-none absolute inset-0 -z-10 bg-bg-primary"
           style={{ clipPath: isWgpuActive ? 'var(--editor-viewport-clip, none)' : undefined }}
         />
-        {!isAndroid && (
+        {!isMobile && (
           <div
             className={clsx(
               'shrink-0 overflow-hidden z-10000',
@@ -1187,7 +1188,7 @@ function App() {
                       wgpuBackgroundRef={wgpuBackgroundRef}
                       isResizing={isResizing}
                       layoutMode={layoutMode}
-                      isAndroid={isAndroid}
+                      isMobile={isMobile}
                       compactEditorPanelHeight={compactEditorPanelHeight}
                       compactEditorPanelCollapsedHeight={compactEditorPanelCollapsedHeight}
                       timelineMaxHeight={timelineMaxHeight}
@@ -1228,7 +1229,7 @@ function App() {
                     thumbnailSize={thumbnailSize}
                     thumbnailAspectRatio={thumbnailAspectRatio}
                     libraryViewMode={libraryViewMode}
-                    isAndroid={isAndroid}
+                    isMobile={isMobile}
                     layoutMode={layoutMode}
                     isResizing={isResizing}
                     compactEditorPanelHeight={compactEditorPanelHeight}

@@ -35,7 +35,7 @@ interface EditorViewProps {
   wgpuBackgroundRef: RefObject<HTMLDivElement | null>;
   isResizing: boolean;
   layoutMode: 'compact' | 'wide' | 'full';
-  isAndroid: boolean;
+  isMobile: boolean;
   compactEditorPanelHeight: number;
   compactEditorPanelCollapsedHeight: number;
   timelineMaxHeight: number;
@@ -117,7 +117,7 @@ export default function EditorView({
   wgpuBackgroundRef,
   isResizing,
   layoutMode,
-  isAndroid,
+  isMobile,
   compactEditorPanelHeight,
   compactEditorPanelCollapsedHeight,
   timelineMaxHeight,
@@ -275,7 +275,7 @@ export default function EditorView({
       selectedImage={selectedImage ?? undefined}
       showFilmstrip={layoutMode !== 'compact'}
       layoutMode={layoutMode}
-      showZoomControls={!isAndroid && videoKind !== 'project'}
+      showZoomControls={!isMobile && videoKind !== 'project'}
       thumbnailAspectRatio={thumbnailAspectRatio}
       totalImages={sortedImageList.length}
     />

@@ -20,6 +20,7 @@ import { useSettingsStore } from '../store/useSettingsStore';
 import { ImageFlag } from '../types/library';
 import { Invokes } from '../types/invokes';
 import { Status } from '../types/export';
+import { isMobileOs, pickedFilePath } from '../utils/platform';
 
 export const confirmPermanentDelete = (message: string, remove: () => Promise<unknown>) =>
   useUIStore.getState().setUI({
@@ -393,7 +394,7 @@ export function useFileOperations(
       try {
         const nonRaw = supportedTypes?.nonRaw || [];
         const raw = supportedTypes?.raw || [];
-        const video = isAndroid ? [] : supportedTypes?.video || [];
+        const video = isMobileOs(osPlatform) ? [] : supportedTypes?.video || [];
 
         const expandExtensions = (exts: string[]) => {
           return Array.from(new Set(exts.flatMap((ext) => [ext.toLowerCase(), ext.toUpperCase()])));
@@ -416,11 +417,12 @@ export function useFileOperations(
               { name: 'All Files', extensions: ['*'] },
             ];
 
-        const selected = await open({
+        const picked = await open({
           filters: typeFilters,
           multiple: true,
           title: 'Select files to import',
         });
+        const selected = picked?.map(pickedFilePath);
 
         if (Array.isArray(selected) && selected.length > 0) {
           const invalidExtensions = new Set<string>();
@@ -460,7 +462,7 @@ export function useFileOperations(
             toast.warning(`Skipped unsupported file format(s): ${extList}`);
           }
 
-          if (isAndroid) {
+          if (isMobileOs(osPlatform)) {
             const DEFAULT_IMPORT_SETTINGS = {
               filenameTemplate: '{original_filename}',
               organizeByDate: false,

@@ -74,6 +74,7 @@ import EditInAppsSettings from './settings/EditInAppsSettings';
 import LibrarySettings, { KeywordListSettings } from './settings/LibrarySettings';
 import SettingItem, { SettingsSection, settingTitle, TooltipLabel } from './settings/SettingItem';
 import { applyUiScale, clampUiScale, getDevicePixelRatio, UI_SCALE_PRESETS } from '../../utils/displayScale';
+import { isMobileOs } from '../../utils/platform';
 import type { ParseKeys } from 'i18next';
 
 interface ConfirmModalState {
@@ -767,8 +768,7 @@ export default function SettingsPanel({
     linuxGpuOptimization: appSettings?.linuxGpuOptimization ?? false,
     highResZoomMultiplier: appSettings?.highResZoomMultiplier || 1.0,
     useFullDpiRendering: appSettings?.useFullDpiRendering ?? false,
-    useWgpuRenderer:
-      appSettings?.useWgpuRenderer ?? (osPlatform === 'linux' || osPlatform === 'android' ? false : true),
+    useWgpuRenderer: appSettings?.useWgpuRenderer ?? (osPlatform !== 'linux' && !isMobileOs(osPlatform)),
     thumbnailWorkerThreads: appSettings?.thumbnailWorkerThreads ?? 4,
     imageCacheSize: appSettings?.imageCacheSize ?? 5,
     rawPreprocessingColorNr: appSettings?.rawPreprocessingColorNr ?? 0.5,
@@ -900,8 +900,7 @@ export default function SettingsPanel({
       linuxGpuOptimization: appSettings?.linuxGpuOptimization ?? false,
       highResZoomMultiplier: appSettings?.highResZoomMultiplier || 1.0,
       useFullDpiRendering: appSettings?.useFullDpiRendering ?? false,
-      useWgpuRenderer:
-        appSettings?.useWgpuRenderer ?? (osPlatform === 'linux' || osPlatform === 'android' ? false : true),
+      useWgpuRenderer: appSettings?.useWgpuRenderer ?? (osPlatform !== 'linux' && !isMobileOs(osPlatform)),
       thumbnailWorkerThreads: appSettings?.thumbnailWorkerThreads ?? 4,
       imageCacheSize: appSettings?.imageCacheSize ?? 5,
       rawPreprocessingColorNr: appSettings?.rawPreprocessingColorNr ?? 0.5,
@@ -1866,7 +1865,7 @@ export default function SettingsPanel({
                       >
                         <Switch
                           checked={processingSettings.useWgpuRenderer}
-                          disabled={osPlatform === 'android' || !isWgpuSupported}
+                          disabled={isMobileOs(osPlatform) || !isWgpuSupported}
                           id="wgpu-renderer-toggle"
                           onChange={(checked) => handleProcessingSettingChange('useWgpuRenderer', checked)}
                         />

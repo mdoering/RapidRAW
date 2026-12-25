@@ -36,6 +36,7 @@ import { shortcutTargets, toggleSetKeyword } from '../store/useOrganizeStore';
 import { targetAlbumId } from '../store/useNavigatorStore';
 import { addToAlbum } from '../utils/libraryOps';
 import { isImmichAlbumId } from '../utils/immichApi';
+import { isMobileOs } from '../utils/platform';
 
 const SPEED_EDIT_IMAGE_DIRECTIONS: Record<string, number> = { KeyQ: -1, KeyE: 1 };
 export const NON_TEXT_INPUT_TYPES = new Set([
@@ -374,7 +375,7 @@ export const useKeyboardShortcuts = ({
         },
       },
       toggle_viewer_window: {
-        shouldFire: (s: ShortcutState) => s.settings.osPlatform !== 'android',
+        shouldFire: (s: ShortcutState) => !isMobileOs(s.settings.osPlatform),
         execute: (e: KeyboardEvent, s: ShortcutState) => {
           e.preventDefault();
           s.ui.toggleViewerWindow();

@@ -285,7 +285,13 @@ export default function ExportPanel({
         : null;
   const isAndroid = osPlatform === 'android';
   const canExportToImmich = useImmichExportAvailable() && !isAndroid;
-  const usableDestination = (type: string) => (type === 'immich' && !canExportToImmich ? 'customFolder' : type);
+  const canPickFolder = osPlatform !== 'ios';
+  const usableDestination = (type: string) =>
+    type === 'customFolder' || (type === 'immich' && !canExportToImmich)
+      ? canPickFolder
+        ? 'customFolder'
+        : 'originalFolder'
+      : type;
   const destination = usableDestination(destinationType);
   const videoOutput = useVideoExportStore(useShallow(videoOutputOf));
   const videoLastExportPath = useVideoExportStore((state) => state.lastExportPath);
@@ -464,7 +470,7 @@ export default function ExportPanel({
           <div className="space-y-3">
             <Dropdown
               options={[
-                { label: t('export.destination.customFolder'), value: 'customFolder' },
+                ...(canPickFolder ? [{ label: t('export.destination.customFolder'), value: 'customFolder' }] : []),
                 ...(source !== 'project'
                   ? [{ label: t('export.destination.originalFolder'), value: 'originalFolder' }]
                   : []),

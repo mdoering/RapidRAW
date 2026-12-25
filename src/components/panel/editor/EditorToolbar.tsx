@@ -131,7 +131,7 @@ function CompareButton({ compareMode, isComparing, onKeyDown, onSelectMode, onTo
 interface EditorToolbarProps {
   canRedo: boolean;
   canUndo: boolean;
-  isAndroid: boolean;
+  isMobile: boolean;
   isLoading: boolean;
   onBackToLibrary(): void;
   onImageSelect?(path: string, event?: any): void;
@@ -152,7 +152,7 @@ const EditorToolbar = memo(
   ({
     canRedo,
     canUndo,
-    isAndroid,
+    isMobile,
     isLoading,
     onBackToLibrary,
     onImageSelect,
@@ -223,7 +223,7 @@ const EditorToolbar = memo(
       };
     }, [selectedImage.exif, projectFacts, t]);
     const hasExif = items.length > 0 || !!captureDate;
-    const showResolution = !isAndroid && !!resolution;
+    const showResolution = !isMobile && !!resolution;
 
     useEffect(() => {
       if (showResolution) {
@@ -535,7 +535,7 @@ const EditorToolbar = memo(
           className={clsx('flex items-center justify-end gap-2 shrink-0 z-40', inProject && 'flex-1 basis-0 min-w-max')}
         >
           {inVideo && <JobsMenu compact />}
-          {inProject && !isAndroid && (
+          {inProject && !isMobile && (
             <div className="h-9 px-3 rounded-full bg-surface flex items-center">
               <ViewerZoom
                 fitContent

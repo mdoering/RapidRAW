@@ -25,7 +25,7 @@ interface LibraryViewProps {
   thumbnailSize: ThumbnailSize;
   thumbnailAspectRatio: ThumbnailAspectRatio;
   libraryViewMode: LibraryViewMode;
-  isAndroid: boolean;
+  isMobile: boolean;
   layoutMode: 'compact' | 'wide' | 'full';
   isResizing: boolean;
   compactEditorPanelHeight: number;
@@ -61,7 +61,7 @@ export default function LibraryView({
   thumbnailSize,
   thumbnailAspectRatio,
   libraryViewMode,
-  isAndroid,
+  isMobile,
   layoutMode,
   isResizing,
   compactEditorPanelHeight,
@@ -213,7 +213,7 @@ export default function LibraryView({
             importState={importState}
             isLoading={isViewLoading}
             isTreeLoading={isTreeLoading}
-            isAndroid={isAndroid}
+            isMobile={isMobile}
             libraryViewMode={libraryViewMode}
             multiSelectedPaths={multiSelectedPaths}
             onClearSelection={handleClearSelection}

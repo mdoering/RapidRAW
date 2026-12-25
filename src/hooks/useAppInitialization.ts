@@ -10,6 +10,7 @@ import { useProcessStore } from '../store/useProcessStore';
 import { THEMES, DEFAULT_THEME_ID, ThemeProps } from '../utils/themes';
 import { COPYABLE_ADJUSTMENT_KEYS, withAdjustmentLayout, withNewGroupKeys } from '../utils/adjustments';
 import { setLocalUiScale } from '../utils/displayScale';
+import { isMobileOs } from '../utils/platform';
 import { FilterCriteria, RawStatus, EditedStatus, FlagStatus, type FolderNode } from '../types/library';
 import { Invokes } from '../types/invokes';
 import { LibraryViewMode, Theme, ThumbnailSize, ThumbnailAspectRatio } from '../types/settings';
@@ -157,9 +158,9 @@ export const useAppInitialization = ({
     })),
   );
 
-  const isAndroid = osPlatform === 'android';
-  const defaultThumbnailSize = isAndroid ? ThumbnailSize.Small : ThumbnailSize.Medium;
-  const defaultLibraryViewMode = isAndroid ? LibraryViewMode.Recursive : LibraryViewMode.Flat;
+  const isMobile = isMobileOs(osPlatform);
+  const defaultThumbnailSize = isMobile ? ThumbnailSize.Small : ThumbnailSize.Medium;
+  const defaultLibraryViewMode = isMobile ? LibraryViewMode.Recursive : LibraryViewMode.Flat;
   const prevImageCountsNeed = useRef<boolean | undefined>(undefined);
 
   useEffect(() => {
@@ -268,7 +269,7 @@ export const useAppInitialization = ({
             ? [settings.lastRootPath]
             : [];
 
-        if (!isAndroid && rootFolders.length > 0) {
+        if (!isMobile && rootFolders.length > 0) {
           const currentPath = settings.lastFolderState?.currentFolderPath || rootFolders[0];
           const isAlbum = currentPath.startsWith('Album: ');
           const command =
@@ -318,7 +319,7 @@ export const useAppInitialization = ({
         isInitialMount.current = false;
       });
   }, [
-    isAndroid,
+    isMobile,
     setAppSettings,
     setTheme,
     setUI,

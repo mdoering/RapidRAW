@@ -68,6 +68,7 @@ import { useEditorActions, withRotation } from '../../hooks/useEditorActions';
 import { clickZoomTarget, interpretWheel, movedBeyondClick } from '../../utils/canvasControls';
 import { getVisibleImageRegion } from '../../utils/previewResolution';
 import { getDevicePixelRatio } from '../../utils/displayScale';
+import { isMobileOs } from '../../utils/platform';
 
 const parseRgb = (rgbStr: string): [number, number, number, number] => {
   const match = rgbStr.match(/[\d.]+/g);
@@ -251,7 +252,7 @@ export default function Editor({
   const toggleFullScreen = useUIStore((s) => s.toggleFullScreen);
   const editHistory = useEditHistory();
 
-  const isAndroid = osPlatform === 'android';
+  const isMobile = isMobileOs(osPlatform);
 
   const { handleGenerateAiMask, handleQuickErase, handleStampSource } = useAiMasking();
   const { setAdjustments, toggleCompare, selectCompareMode, handleZoomChange } = useEditorActions();
@@ -2781,7 +2782,7 @@ export default function Editor({
         <EditorToolbar
           canRedo={editHistory.canRedo}
           canUndo={editHistory.canUndo}
-          isAndroid={isAndroid}
+          isMobile={isMobile}
           isLoading={isLoading}
           onBackToLibrary={onBackToLibrary}
           onImageSelect={onImageSelect}

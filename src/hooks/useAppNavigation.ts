@@ -28,6 +28,7 @@ import { getImmichAlbumImages, isImmichAlbumId } from '../utils/immichApi';
 import { isLibraryViewId, libraryViewFor } from '../store/useNavigatorStore';
 import { addFolderToLibrary, loadFolderChildren, samePath } from '../utils/libraryOps';
 import { clearThumbnailQueue, readSortValues } from '../utils/thumbnails';
+import { isMobileOs } from '../utils/platform';
 
 export interface AppNavigationProps {
   refs: {
@@ -571,11 +572,11 @@ export function useAppNavigation({ refs }: AppNavigationProps) {
   );
 
   const handleOpenFolder = useCallback(async () => {
-    const isAndroid = useSettingsStore.getState().osPlatform === 'android';
+    const isMobile = isMobileOs(useSettingsStore.getState().osPlatform);
 
     try {
       let selectedPath = '';
-      if (isAndroid) {
+      if (isMobile) {
         selectedPath = await invoke<string>(Invokes.GetOrCreateInternalLibraryRoot);
       } else {
         const selected = await open({ directory: true, multiple: false, defaultPath: await homeDir() });
@@ -616,8 +617,8 @@ export function useAppNavigation({ refs }: AppNavigationProps) {
         await handleSelectSubfolder(selectedPath, true);
       }
     } catch (err) {
-      console.error(isAndroid ? 'Failed to open Android library root:' : 'Failed to open directory dialog:', err);
-      toast.error(isAndroid ? 'Failed to open library.' : 'Failed to open folder selection dialog.');
+      console.error(isMobile ? 'Failed to open library root:' : 'Failed to open directory dialog:', err);
+      toast.error(isMobile ? 'Failed to open library.' : 'Failed to open folder selection dialog.');
     }
   }, [handleSelectSubfolder]);
 
