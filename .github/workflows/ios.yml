@@ -58,6 +58,16 @@ jobs:
           sysroot="-isysroot $(xcrun --sdk macosx --show-sdk-path)"
           printf '[env]\nCFLAGS_aarch64_apple_darwin = "%s"\nCXXFLAGS_aarch64_apple_darwin = "%s"\n' "$sysroot" "$sysroot" | tee .cargo/config.toml
 
+      # wgpu 31.0.1 crashes in the simulator; fixed after that release: https://github.com/gfx-rs/wgpu/blob/trunk/wgpu-hal/src/metal/adapter.rs
+      - name: Apply the simulator fix of wgpu
+        run: |
+          curl -sSfL https://static.crates.io/crates/wgpu-hal/wgpu-hal-31.0.1.crate | tar xz -C "$RUNNER_TEMP"
+          adapter="$RUNNER_TEMP/wgpu-hal-31.0.1/src/metal/adapter.rs"
+          perl -0pi -e 's/(let indirect_command_buffers_rendering = probe_allowed\n)/$1            && !cfg!(target_abi = "sim")\n/' "$adapter"
+          grep -A 1 'indirect_command_buffers_rendering = probe_allowed' "$adapter" | grep 'target_abi = "sim"'
+          printf '\n[patch.crates-io]\nwgpu-hal = { path = "%s" }\n' "$RUNNER_TEMP/wgpu-hal-31.0.1" >> .cargo/config.toml
+          cd src-tauri && cargo tree --target aarch64-apple-ios-sim -i wgpu-hal --depth 0
+
       - name: Build for the simulator
         run: npx tauri ios build --ci --debug --target aarch64-sim --verbose 2>&1 | tee "$OUT/build.log"
 
