@@ -51,7 +51,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
-          key: ios-simulator-2
+          key: ios-simulator-2-${{ matrix.os }}
           cache-on-failure: true
 
       - uses: actions/setup-node@v5
