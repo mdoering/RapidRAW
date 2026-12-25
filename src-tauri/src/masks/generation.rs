@@ -489,7 +489,7 @@ pub fn sample_mask_reference(
 }
 
 pub fn resolve_warped_image_for_masks(
-    state: &tauri::State<AppState>,
+    state: &AppState,
     adjustments: &serde_json::Value,
     masks: &[MaskDefinition],
 ) -> Option<MaskSource> {
@@ -610,7 +610,7 @@ impl GeneratedMasks {
 
 #[allow(clippy::too_many_arguments)]
 pub fn get_cached_or_generate_masks(
-    state: &tauri::State<AppState>,
+    state: &AppState,
     path: &str,
     definitions: &[MaskDefinition],
     width: u32,

@@ -77,7 +77,7 @@ fn retouched_base(
 fn retouched_source(
     patch_id: &str,
     current_adjustments: &Value,
-    state: &tauri::State<'_, AppState>,
+    state: &AppState,
     app_handle: &tauri::AppHandle,
 ) -> Result<(Arc<DynamicImage>, bool), String> {
     let mut adjustments = adjustments_before_patch(patch_id, current_adjustments);
@@ -113,7 +113,7 @@ fn retouched_source(
 fn anchored_definition(
     definition: AiPatchDefinition,
     adjustments: &Value,
-    state: &tauri::State<'_, AppState>,
+    state: &AppState,
 ) -> AiPatchDefinition {
     let loaded_image = state.original_image.lock().unwrap().clone();
     let (Some(loaded_image), Ok(mut value)) = (loaded_image, serde_json::to_value(&definition))
@@ -127,7 +127,7 @@ fn anchored_definition(
 fn prepare_source_image(
     patch_id: &str,
     current_adjustments: &Value,
-    state: &tauri::State<'_, AppState>,
+    state: &AppState,
     app_handle: &tauri::AppHandle,
 ) -> Result<(DynamicImage, bool), String> {
     let (source, is_raw) = retouched_source(patch_id, current_adjustments, state, app_handle)?;
@@ -154,7 +154,7 @@ fn raw_patch_mask(
     patch_definition: &AiPatchDefinition,
     path: &str,
     current_adjustments: &Value,
-    state: &tauri::State<'_, AppState>,
+    state: &AppState,
     (trans_w, trans_h): (u32, u32),
 ) -> Result<image::GrayImage, String> {
     let mask_def = MaskDefinition {
@@ -323,7 +323,7 @@ impl CleanupSpot {
     fn new(
         patch_definition: &AiPatchDefinition,
         current_adjustments: &Value,
-        state: &tauri::State<'_, AppState>,
+        state: &AppState,
         app_handle: &tauri::AppHandle,
     ) -> Result<Self, String> {
         let loaded_image = state

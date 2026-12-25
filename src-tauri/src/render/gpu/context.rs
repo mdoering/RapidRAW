@@ -157,7 +157,7 @@ fn open_device(
 }
 
 pub fn get_or_init_gpu_context(
-    state: &tauri::State<AppState>,
+    state: &AppState,
     #[cfg_attr(target_os = "android", allow(unused_variables))] app_handle: &tauri::AppHandle,
 ) -> Result<GpuContext, String> {
     let mut context_lock = match state.gpu_context.lock() {

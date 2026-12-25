@@ -52,7 +52,7 @@ pub fn get_or_compute_stage<T>(
 }
 
 pub fn prepare_preview_source(
-    state: &tauri::State<AppState>,
+    state: &AppState,
     context: &GpuContext,
     loaded_image: &LoadedImage,
     adjustments: &serde_json::Value,
@@ -263,7 +263,7 @@ pub fn base_image(
 }
 
 pub fn get_cached_full_warped_image(
-    state: &tauri::State<AppState>,
+    state: &AppState,
     js_adjustments: &serde_json::Value,
 ) -> Result<Arc<DynamicImage>, String> {
     get_cached_full_warped_image_for_path(state, None, js_adjustments)
@@ -292,7 +292,7 @@ fn loaded_for(state: &AppState, path: Option<&str>) -> Result<LoadedImage, Strin
 }
 
 pub fn mask_source(
-    state: &tauri::State<AppState>,
+    state: &AppState,
     path: Option<&str>,
     js_adjustments: &serde_json::Value,
     analysis: bool,
@@ -319,7 +319,7 @@ pub fn mask_source(
 }
 
 pub fn get_cached_full_warped_image_for_path(
-    state: &tauri::State<AppState>,
+    state: &AppState,
     path: Option<&str>,
     js_adjustments: &serde_json::Value,
 ) -> Result<Arc<DynamicImage>, String> {
@@ -356,7 +356,7 @@ pub struct EditorRender {
 impl EditorRender {
     #[allow(clippy::too_many_arguments)]
     pub fn prepare(
-        state: &tauri::State<AppState>,
+        state: &AppState,
         loaded_image: &LoadedImage,
         source: &RenderSource,
         adjustments: &serde_json::Value,

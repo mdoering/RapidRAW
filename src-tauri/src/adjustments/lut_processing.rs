@@ -16,7 +16,7 @@ use std::sync::{Arc, Mutex};
 use base64::{Engine as _, engine::general_purpose};
 use mozjpeg_rs::{Encoder, Preset};
 use serde_json::Value;
-use tauri::{AppHandle, Manager, State, ipc::Channel};
+use tauri::{AppHandle, Manager, ipc::Channel};
 
 use crate::app::state::AppState;
 use crate::decode::as_shot::as_shot;
@@ -228,7 +228,7 @@ fn get_or_load(
     result
 }
 
-fn get_swatch_lut(state: &State<AppState>, path: &str) -> Result<Arc<Lut>, String> {
+fn get_swatch_lut(state: &AppState, path: &str) -> Result<Arc<Lut>, String> {
     get_or_load(&state.swatch_lut_cache, path, || {
         let cached = state
             .lut_cache
@@ -698,7 +698,7 @@ pub fn convert_image_to_cube_lut(image: &DynamicImage, size: u32) -> Result<Vec<
     Ok(out.into_bytes())
 }
 
-pub fn get_or_load_lut(state: &State<AppState>, path: &str) -> Result<Arc<Lut>, String> {
+pub fn get_or_load_lut(state: &AppState, path: &str) -> Result<Arc<Lut>, String> {
     get_or_load(&state.lut_cache, path, || {
         parse_lut_file(path).map_err(|e| e.to_string())
     })
@@ -851,7 +851,7 @@ pub fn remove_lut(app_handle: AppHandle, path: String) -> Result<Vec<LutEntry>, 
 
 fn render_lut_swatch(
     context: &crate::render::gpu::context::GpuContext,
-    state: &State<AppState>,
+    state: &AppState,
     source: &crate::render::source::RenderSource,
     adjustments: AllAdjustments,
     lut_path: &str,
@@ -968,7 +968,7 @@ pub fn export_adjustments_as_lut(
     js_adjustments: &Value,
     source_path_str: &str,
     context: &Arc<GpuContext>,
-    state: &tauri::State<AppState>,
+    state: &AppState,
     app_handle: &tauri::AppHandle,
     cancellation_token: &AtomicBool,
 ) -> Result<Vec<u8>, String> {
